@@ -30,7 +30,7 @@ export default defineConfig({
   use: {
     screenshot: 'only-on-failure',    // use for screenshot
 
-    headless: false,
+    headless: true,
         launchOptions: {
       slowMo: 1000,
       
