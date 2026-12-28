@@ -18,7 +18,7 @@ on:
         type: choice
         options:
           - QA
-          - staging
+          - stage
           - prod     # .env. se env chunna chunna
 
       # Dropdown 2: kaunse tests chalane hain
