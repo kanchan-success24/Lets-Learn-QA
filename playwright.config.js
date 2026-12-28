@@ -1,53 +1,44 @@
-```yaml
-name: Regression Tests
 
-on:
-  workflow_dispatch:
-    inputs:
+// @ts-check
+/// <reference types="node" />
 
-      environment:
-        description: 'Select Environment'
-        required: true
-        type: choice
-        options:
-          - qa
-          - staging
-          - prod
+import { defineConfig, devices } from '@playwright/test';
+import dotenv from 'dotenv';
+import path from 'path';
 
-      tag:
-        description: 'Select your Tag'
-        required: true
-        type: choice
-        options:
-          - '@smoke'
-          - '@regression'
+const environment = process.env.ENV || 'prod';
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
+dotenv.config({
+  path: path.resolve(process.cwd(), `.github/workflows/env/.env.${environment}`)
+});
 
-    steps:
-      - uses: actions/checkout@v4
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 1 : undefined,
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
+  grep: process.env.TAGS
+    ? new RegExp(process.env.TAGS.replace('@', ''))
+    : undefined,
 
-      - name: Install dependencies
-        run: npm ci
+  reporter: [['html'], ['allure-playwright']],
 
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
+  use: {
+    screenshot: 'only-on-failure',
+    headless: true,
+    baseURL: process.env.BASE_URL,
+    trace: 'on-first-retry',
+    launchOptions: {
+      slowMo: 1000,
+    },
+  },
 
-      - name: Run Tests
-        run: npx playwright test
-        env:
-          ENV: ${{ inputs.environment }}
-          TAGS: ${{ inputs.tag }}
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-report
-          path: playwright-report/
-```
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
+});
