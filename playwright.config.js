@@ -9,7 +9,8 @@ import path from 'path';
 const environment = process.env.ENV || 'prod';
 
 dotenv.config({
-  path: path.resolve(process.cwd(), `.github/workflows/env/.env.${environment}`)
+  path: path.resolve(process.cwd(), `.github/workflows/env/.env.${environment}`),
+  override: true
 });
 
 export default defineConfig({
