@@ -1,51 +1,73 @@
-
+# Workflow ka naam (Actions page ke left sidebar mein dikhta hai)
 name: Regression Tests
 
+# Har run ka naam (list mein dikhega, kaunsa environment aur tag select kiya)
+run-name: Regression on ${{ inputs.environment }} with ${{ inputs.tag }}
+
+# Ye workflow kab chalega
 on:
+  # Manual "Run workflow" button se
   workflow_dispatch:
+    # Button dabane par ye dropdown dikhenge
     inputs:
+      # Dropdown 1: environment chuno
       environment:
         description: 'Select Environment'
         required: true
+        default: 'prod'
         type: choice
         options:
-          - qa
-          - staging
           - prod
+          - stage      # .env.stage file ho tabhi chunna
 
+      # Dropdown 2: kaunse tests chalane hain
       tag:
         description: 'Select your Tag'
         required: true
+        default: '@regression'
         type: choice
         options:
           - '@smoke'
+          - '@sanity'
           - '@regression'
 
 jobs:
   test:
+    # 60 min se zyada chale to apne aap band
+    timeout-minutes: 60
+    # GitHub ki Linux machine (CI/remote)
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Repo ka code machine par laao
       - uses: actions/checkout@v4
 
+      # 2. Node.js install karo
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
 
-      - name: Install dependencies
-        run: npm ci
+      # 3. package-lock.json ke hisaab se packages install karo
+      - run: npm ci
 
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
+      # 4. Playwright ke browsers install karo
+      - run: npx playwright install --with-deps
 
-      - name: Run Tests
-        run: npx playwright test
+      # 5. Tests chalao
+      - name: Run Playwright tests
+        run: |
+          # Log mein likh do ki kaunse environment/tag par chal raha hai
+          echo "Running on ${{ inputs.environment }} with ${{ inputs.tag }}"
+          npx playwright test
         env:
+          # playwright.config.js inko process.env.ENV aur process.env.TAGS se padhti hai
           ENV: ${{ inputs.environment }}
           TAGS: ${{ inputs.tag }}
 
+      # 6. Report save karo (test fail ho tab bhi)
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: playwright-report
           path: playwright-report/
+          retention-days: 30   # 30 din tak rakhega
