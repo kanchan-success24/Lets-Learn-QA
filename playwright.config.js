@@ -1,55 +1,53 @@
-// @ts-check
-/// <reference types="node" />
-import { defineConfig, devices } from '@playwright/test';
-import dotenv from 'dotenv';
-import path from 'path';
+```yaml
+name: Regression Tests
 
-// Environment selection
-const environment = process.env.ENV || 'prod';
+on:
+  workflow_dispatch:
+    inputs:
 
-dotenv.config({
-  path: path.resolve(__dirname, `env/.env.${environment}`)
-});
+      environment:
+        description: 'Select Environment'
+        required: true
+        type: choice
+        options:
+          - qa
+          - staging
+          - prod
 
-dotenv.config({
-  path: path.resolve(__dirname, '.env')
-});
+      tag:
+        description: 'Select your Tag'
+        required: true
+        type: choice
+        options:
+          - '@smoke'
+          - '@regression'
 
-export default defineConfig({
-  testDir: './tests',
+jobs:
+  test:
+    runs-on: ubuntu-latest
 
-  fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+    steps:
+      - uses: actions/checkout@v4
 
-  // Tags selection
-  grep: process.env.TAGS
-    ? new RegExp(process.env.TAGS)
-    : undefined,
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
 
-  reporter: [
-    ['html'],
-    ['allure-playwright']
-  ],
+      - name: Install dependencies
+        run: npm ci
 
-  use: {
-    screenshot: 'only-on-failure',
-    headless: true,
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
 
-    launchOptions: {
-      slowMo: 1000,
-    },
+      - name: Run Tests
+        run: npx playwright test
+        env:
+          ENV: ${{ inputs.environment }}
+          TAGS: ${{ inputs.tag }}
 
-    baseURL: process.env.BASE_URL,
-
-    trace: 'on-first-retry',
-  },
-
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-  ],
-});
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+```
