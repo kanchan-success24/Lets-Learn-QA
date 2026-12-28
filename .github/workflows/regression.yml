@@ -14,11 +14,12 @@ on:
       environment:
         description: 'Select Environment'
         required: true
-        default: 'prod'
+        default: 'prod' 
         type: choice
         options:
-          - prod
-          - stage      # .env.stage file ho tabhi chunna
+          - QA
+          - staging
+          - prod     # .env. se env chunna chunna
 
       # Dropdown 2: kaunse tests chalane hain
       tag:
