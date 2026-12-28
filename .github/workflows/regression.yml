@@ -56,8 +56,7 @@ jobs:
       # 5. Tests chalao
       - name: Run Playwright tests
         run: |
-          # Log mein likh do ki kaunse environment/tag par chal raha hai
-          echo "Running on ${{ inputs.environment }} with ${{ inputs.tag }}"
+         echo "Running on ${{ inputs.environment }} with ${{ inputs.tag }}"
           npx playwright test
         env:
           # playwright.config.js inko process.env.ENV aur process.env.TAGS se padhti hai
